@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DILINKAN HT - Handy Talkie Taktis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #090d16;
+            color: #f8fafc;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .ptt-btn {
+            transition: all 0.08s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 10px 25px -5px rgba(239, 68, 68, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.2);
+        }
+        .ptt-btn:active, .ptt-active {
+            transform: scale(0.95);
+            box-shadow: 0 0 35px rgba(239, 68, 68, 0.8), inset 0 4px 10px rgba(0, 0, 0, 0.4);
+            background: linear-gradient(145deg, #dc2626, #991b1b) !important;
+        }
+        .rx-active {
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.4);
+            border-color: #10b981 !important;
+        }
+        .bar-anim {
+            transition: height 0.06s ease;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-2 sm:p-4">
+
+    <!-- MAIN HANDHELD CONTAINER -->
+    <div class="w-full max-w-md bg-slate-900 border-2 border-slate-700/80 rounded-3xl shadow-2xl overflow-hidden flex flex-col min-h-[680px] relative">
+        
+        <!-- TOP ANTENNA & LED HARDWARE BAR -->
+        <div class="bg-slate-950 px-5 py-3 border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div id="statusLed" class="w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981] transition-colors"></div>
+                <span class="font-mono-tech font-bold text-sm tracking-wider text-slate-200">DILINKAN <span class="text-amber-400">HT</span></span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] font-mono-tech text-slate-400">
+                <span id="micStatusBadge" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700">MIC: STANDBY</span>
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 1: LOGIN / JOIN GROUP ==================== -->
+        <div id="loginView" class="p-6 flex-1 flex flex-col justify-between">
+            <div>
+                <div class="mb-5">
+                    <h1 class="text-xl font-extrabold text-white">Masuk Jaringan Radio</h1>
+                    <p class="text-xs text-slate-400 mt-1">Gabung menggunakan kode grup atau buat saluran operasi baru.</p>
+                </div>
+
+                <!-- MODE TABS -->
+                <div class="grid grid-cols-2 bg-slate-950 p-1 rounded-xl border border-slate-800 mb-5">
+                    <button id="tabJoin" onclick="switchAuthTab('join')" class="py-2 text-xs font-bold rounded-lg bg-amber-500 text-slate-950 transition">
+                        GABUNG GRUP
+                    </button>
+                    <button id="tabCreate" onclick="switchAuthTab('create')" class="py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition">
+                        BUAT GRUP BARU
+                    </button>
+                </div>
+
+                <!-- FORM INPUTS -->
+                <div class="space-y-4">
+                    <!-- JOIN GROUP FIELD -->
+                    <div id="joinGroupSection">
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Kode Grup / Frekuensi</label>
+                        <input type="text" id="inputGroupCode" placeholder="Contoh: POSKO-01" uppercase
+                            class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm font-mono-tech uppercase text-amber-400 font-bold outline-none">
+                        <div class="mt-2 flex flex-wrap gap-1.5 items-center">
+                            <span class="text-[11px] text-slate-500">Kode aktif:</span>
+                            <button type="button" onclick="fillPresetCode('POSKO-01')" class="text-[11px] font-mono-tech bg-slate-800 hover:bg-slate-700 text-amber-300 px-2 py-0.5 rounded border border-slate-700">POSKO-01</button>
+                            <button type="button" onclick="fillPresetCode('TIM-SAR')" class="text-[11px] font-mono-tech bg-slate-800 hover:bg-slate-700 text-amber-300 px-2 py-0.5 rounded border border-slate-700">TIM-SAR</button>
+                            <button type="button" onclick="fillPresetCode('EVENT-99')" class="text-[11px] font-mono-tech bg-slate-800 hover:bg-slate-700 text-amber-300 px-2 py-0.5 rounded border border-slate-700">EVENT-99</button>
+                        </div>
+                    </div>
+
+                    <!-- CREATE GROUP FIELD -->
+                    <div id="createGroupSection" class="hidden space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nama Grup / Operasi</label>
+                            <input type="text" id="inputNewGroupName" placeholder="Misal: Posko Tanggap Darurat"
+                                class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+                            <div>
+                                <div class="text-[10px] text-slate-400 uppercase">Kode Grup Otomatis</div>
+                                <div id="generatedCodeDisplay" class="font-mono-tech text-base font-extrabold text-amber-400 tracking-wider">OP-4821</div>
+                            </div>
+                            <button type="button" onclick="regenerateCode()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg font-semibold text-slate-200 border border-slate-700">
+                                Acak Kode
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- USER NAME / CALLSIGN -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nama / Callsign Anda</label>
+                        <input type="text" id="inputUserName" placeholder="Misal: Budi / Bravo-1"
+                            class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                    </div>
+
+                    <!-- ROLE SELECTION -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Peran / Jabatan Anda</label>
+                        <select id="selectRole" onchange="toggleCustomRole()"
+                            class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                            <option value="Komandan">1. Komandan</option>
+                            <option value="Bidang Logistik">2. Bidang Logistik</option>
+                            <option value="Bidang Pencarian">3. Bidang Pencarian (SAR)</option>
+                            <option value="Tim Medis">4. Tim Medis & Evakuasi</option>
+                            <option value="Humas & Informasi">5. Humas & Informasi</option>
+                            <option value="Keamanan">6. Keamanan / Pengamanan</option>
+                            <option value="CUSTOM">+ Tulis Peran Sendiri...</option>
+                        </select>
+                        <input type="text" id="inputCustomRole" placeholder="Ketik peran Anda (misal: Koordinator Dapur Umum)"
+                            class="hidden mt-2 w-full bg-slate-950 border border-amber-500/60 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-6">
+                <button onclick="enterRadioRoom()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold py-3.5 rounded-xl text-sm tracking-wide shadow-lg shadow-amber-500/20 transition">
+                    MASUK FREKUENSI &rarr;
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 2: RADIO WALKIE-TALKIE INTERFACE ==================== -->
+        <div id="radioView" class="hidden flex-1 flex flex-col justify-between p-4 space-y-3">
+            
+            <!-- GROUP HEADER & SHARE CODE -->
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="activeGroupCode" class="font-mono-tech text-xs font-extrabold bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded">POSKO-01</span>
+                        <button onclick="copyGroupCode()" id="copyBtn" class="text-[11px] text-slate-400 hover:text-white underline">Salin Kode</button>
+                    </div>
+                    <div id="activeGroupName" class="text-xs font-bold text-slate-200 mt-1">Posko Utama Tanggap Darurat</div>
+                </div>
+                <button onclick="leaveRoom()" class="text-xs bg-slate-800 hover:bg-red-950 hover:text-red-400 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-700 font-semibold transition">
+                    Keluar
+                </button>
+            </div>
+
+            <!-- LCD DISPLAY SCREEN (TX / RX MONITOR) -->
+            <div id="lcdScreen" class="bg-[#0b1322] border-2 border-slate-700 rounded-2xl p-3.5 relative overflow-hidden transition-all">
+                <div class="flex justify-between items-start text-[11px] font-mono-tech">
+                    <div>
+                        <span class="text-slate-400">ANDA:</span>
+                        <span id="myDisplayName" class="font-bold text-white">Budi</span>
+                        <span id="myDisplayRole" class="block text-amber-400 font-semibold">[Komandan]</span>
+                    </div>
+                    <div class="text-right">
+                        <span id="txRxState" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">STANDBY</span>
+                    </div>
+                </div>
+
+                <!-- TARGET INDICATOR -->
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80">
+                    <div class="text-[10px] font-mono-tech text-slate-400 uppercase">Target Transmisi:</div>
+                    <div id="targetDisplay" class="text-sm font-extrabold text-sky-400 truncate mt-0.5">
+                        SEMUA ANGGOTA GRUP (ALL CALL)
+                    </div>
+                </div>
+
+                <!-- AUDIO WAVEFORM VISUALIZER -->
+                <div id="visualizer" class="mt-3 h-8 flex items-end justify-center gap-1 px-2">
+                    <!-- Bars injected via JS -->
+                </div>
+            </div>
+
+            <!-- COMMUNICATION MODE FILTER -->
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                <button onclick="setTargetMode('ALL')" id="modeAll" class="py-1.5 text-[11px] font-bold rounded-lg bg-sky-500 text-slate-950 transition">
+                    Semua Grup
+                </button>
+                <button onclick="setTargetMode('ROLE')" id="modeRole" class="py-1.5 text-[11px] font-bold rounded-lg text-slate-400 hover:text-white transition">
+                    Per Bidang
+                </button>
+                <button onclick="setTargetMode('PRIVATE')" id="modePrivate" class="py-1.5 text-[11px] font-bold rounded-lg text-slate-400 hover:text-white transition">
+                    Pilih Orang
+                </button>
+            </div>
+
+            <!-- ACTIVE ROSTER / TARGET LIST -->
+            <div class="flex-1 bg-slate-950/70 border border-slate-800 rounded-2xl p-2.5 flex flex-col min-h-[165px] max-h-[195px]">
+                <div class="flex items-center justify-between px-1 mb-2">
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Personel Aktif (<span id="onlineCount">0</span>)</span>
+                    <button onclick="simulateIncomingCall()" class="text-[11px] font-mono-tech bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded transition">
+                        ⚡ Simulasi RX
+                    </button>
+                </div>
+                <div id="rosterList" class="space-y-1.5 overflow-y-auto pr-1 flex-1">
+                    <!-- Roster items injected via JS -->
+                </div>
+            </div>
+
+            <!-- PUSH-TO-TALK (PTT) CONTROL DECK -->
+            <div class="pt-1 pb-2 flex flex-col items-center">
+                <button id="pttButton"
+                    onmousedown="startTransmit()" onmouseup="stopTransmit()" onmouseleave="stopTransmit()"
+                    ontouchstart="startTransmit(event)" ontouchend="stopTransmit(event)"
+                    class="ptt-btn w-full py-4 rounded-2xl bg-gradient-to-b from-red-500 to-red-700 border-2 border-red-400/50 flex flex-col items-center justify-center cursor-pointer">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
+                        <span class="font-extrabold text-base tracking-wider text-white">TEKAN & BICARA (PTT)</span>
+                    </div>
+                    <span class="text-[11px] text-red-100/80 mt-0.5">Tahan tombol ini atau tekan [SPASI]</span>
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- STATE MANAGEMENT ---
+        let state = {
+            authTab: 'join',
+            groupCode: 'POSKO-01',
+            groupName: 'Posko Utama Tanggap Darurat',
+            userName: '',
+            userRole: '',
+            targetMode: 'ALL', // 'ALL' | 'ROLE' | 'PRIVATE'
+            selectedPersonId: null,
+            selectedRoleChannel: null,
+            isTransmitting: false,
+            isReceiving: false,
+            audioCtx: null,
+            analyser: null,
+            micStream: null,
+            animFrame: null
+        };
+
+        // Sample Data per Group
+        const presetGroups = {
+            'POSKO-01': {
+                name: 'Posko Utama Tanggap Darurat',
+                members: [
+                    { id: 'u1', name: 'Mayor Hendra', role: 'Komandan', status: 'online' },
+                    { id: 'u2', name: 'Sari Wulandari', role: 'Bidang Logistik', status: 'online' },
+                    { id: 'u3', name: 'Rizky Pratama', role: 'Bidang Pencarian', status: 'online' },
+                    { id: 'u4', name: 'dr. Amelia', role: 'Tim Medis', status: 'online' },
+                    { id: 'u5', name: 'Dedi Kurniawan', role: 'Bidang Logistik', status: 'online' }
+                ]
+            },
+            'TIM-SAR': {
+                name: 'Operasi SAR Sektor Utara',
+                members: [
+                    { id: 's1', name: 'Kapten Bima', role: 'Komandan', status: 'online' },
+                    { id: 's2', name: 'Andi Alpha-1', role: 'Bidang Pencarian', status: 'online' },
+                    { id: 's3', name: 'Tono Bravo-2', role: 'Bidang Pencarian', status: 'online' },
+                    { id: 's4', name: 'Nadia Medis', role: 'Tim Medis', status: 'online' }
+                ]
+            },
+            'EVENT-99': {
+                name: 'Koordinasi Panitia Festival',
+                members: [
+                    { id: 'e1', name: 'Raka', role: 'Komandan', status: 'online' },
+                    { id: 'e2', name: 'Dina', role: 'Bidang Logistik', status: 'online' },
+                    { id: 'e3', name: 'Bagas', role: 'Keamanan', status: 'online' }
+                ]
+            }
+        };
+
+        let activeMembers = [];
+
+        // Initialize Visualizer Bars
+        const visualizer = document.getElementById('visualizer');
+        for (let i = 0; i < 24; i++) {
+            const bar = document.createElement('div');
+            bar.className = 'bar-anim w-1.5 bg-slate-700 rounded-full h-1.5';
+            visualizer.appendChild(bar);
+        }
+
+        // --- LOGIN & GROUP LOGIC ---
+        function switchAuthTab(tab) {
+            state.authTab = tab;
+            const tabJoin = document.getElementById('tabJoin');
+            const tabCreate = document.getElementById('tabCreate');
+            const joinSec = document.getElementById('joinGroupSection');
+            const createSec = document.getElementById('createGroupSection');
+
+            if (tab === 'join') {
+                tabJoin.className = 'py-2 text-xs font-bold rounded-lg bg-amber-500 text-slate-950 transition';
+                tabCreate.className = 'py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition';
+                joinSec.classList.remove('hidden');
+                createSec.classList.add('hidden');
+            } else {
+                tabCreate.className = 'py-2 text-xs font-bold rounded-lg bg-amber-500 text-slate-950 transition';
+                tabJoin.className = 'py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition';
+                createSec.classList.remove('hidden');
+                joinSec.classList.add('hidden');
+                regenerateCode();
+            }
+        }
+
+        function fillPresetCode(code) {
+            document.getElementById('inputGroupCode').value = code;
+        }
+
+        function regenerateCode() {
+            const num = Math.floor(1000 + Math.random() * 9000);
+            document.getElementById('generatedCodeDisplay').innerText = `OP-${num}`;
+        }
+
+        function toggleCustomRole() {
+            const select = document.getElementById('selectRole');
+            const customInput = document.getElementById('inputCustomRole');
+            if (select.value === 'CUSTOM') {
+                customInput.classList.remove('hidden');
+                customInput.focus();
+            } else {
+                customInput.classList.add('hidden');
+            }
+        }
+
+        async function enterRadioRoom() {
+            const nameInput = document.getElementById('inputUserName').value.trim();
+            if (!nameInput) {
+                alert('Silakan masukkan Nama atau Callsign Anda terlebih dahulu.');
+                return;
+            }
+
+            const roleSelect = document.getElementById('selectRole').value;
+            const customRole = document.getElementById('inputCustomRole').value.trim();
+            const finalRole = roleSelect === 'CUSTOM' ? (customRole || 'Anggota Lapangan') : roleSelect;
+
+            if (state.authTab === 'join') {
+                const code = document.getElementById('inputGroupCode').value.trim().toUpperCase();
+                if (!code) {
+                    alert('Masukkan Kode Grup untuk bergabung.');
+                    return;
+                }
+                state.groupCode = code;
+                if (presetGroups[code]) {
+                    state.groupName = presetGroups[code].name;
+                    activeMembers = JSON.parse(JSON.stringify(presetGroups[code].members));
+                } else {
+                    state.groupName = `Saluran Grup ${code}`;
+                    activeMembers = [
+                        { id: 'u_lead', name: 'Koordinator-01', role: 'Komandan', status: 'online' }
+                    ];
+                }
+            } else {
+                const newName = document.getElementById('inputNewGroupName').value.trim() || 'Grup Operasi Baru';
+                state.groupCode = document.getElementById('generatedCodeDisplay').innerText;
+                state.groupName = newName;
+                activeMembers = [];
+            }
+
+            state.userName = nameInput;
+            state.userRole = finalRole;
+            state.selectedRoleChannel = finalRole;
+
+            // Add self to roster
+            activeMembers.unshift({
+                id: 'me',
+                name: `${state.userName} (Anda)`,
+                role: state.userRole,
+                status: 'online',
+                isMe: true
+            });
+
+            // Initialize Audio & Microphone (Optional/Graceful fallback)
+            initAudioEngine();
+
+            // Update UI
+            document.getElementById('activeGroupCode').innerText = state.groupCode;
+            document.getElementById('activeGroupName').innerText = state.groupName;
+            document.getElementById('myDisplayName').innerText = state.userName;
+            document.getElementById('myDisplayRole').innerText = `[${state.userRole}]`;
+
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('radioView').classList.remove('hidden');
+
+            setTargetMode('ALL');
+            playBeep(880, 0.08, 'sine');
+        }
+
+        function leaveRoom() {
+            stopTransmit();
+            if (state.micStream) {
+                state.micStream.getTracks().forEach(t => t.stop());
+                state.micStream = null;
+            }
+            document.getElementById('radioView').classList.add('hidden');
+            document.getElementById('loginView').classList.remove('hidden');
+        }
+
+        function copyGroupCode() {
+            navigator.clipboard.writeText(state.groupCode);
+            const btn = document.getElementById('copyBtn');
+            btn.innerText = 'Tersalin!';
+            btn.classList.add('text-emerald-400');
+            setTimeout(() => {
+                btn.innerText = 'Salin Kode';
+                btn.classList.remove('text-emerald-400');
+            }, 1500);
+        }
+
+        // --- TARGET & ROSTER LOGIC ---
+        function setTargetMode(mode) {
+            state.targetMode = mode;
+            const btns = {
+                'ALL': document.getElementById('modeAll'),
+                'ROLE': document.getElementById('modeRole'),
+                'PRIVATE': document.getElementById('modePrivate')
+            };
+
+            Object.keys(btns).forEach(k => {
+                if (k === mode) {
+                    btns[k].className = 'py-1.5 text-[11px] font-bold rounded-lg bg-sky-500 text-slate-950 transition';
+                } else {
+                    btns[k].className = 'py-1.5 text-[11px] font-bold rounded-lg text-slate-400 hover:text-white transition';
+                }
+            });
+
+            if (mode === 'PRIVATE' && !state.selectedPersonId) {
+                const firstOther = activeMembers.find(m => !m.isMe);
+                if (firstOther) state.selectedPersonId = firstOther.id;
+            }
+
+            updateTargetDisplay();
+            renderRoster();
+        }
+
+        function selectPerson(id) {
+            state.targetMode = 'PRIVATE';
+            state.selectedPersonId = id;
+            setTargetMode('PRIVATE');
+        }
+
+        function selectRoleChannel(role) {
+            state.targetMode = 'ROLE';
+            state.selectedRoleChannel = role;
+            setTargetMode('ROLE');
+        }
+
+        function updateTargetDisplay() {
+            const targetEl = document.getElementById('targetDisplay');
+            if (state.targetMode === 'ALL') {
+                targetEl.innerText = `SEMUA ANGGOTA (${state.groupCode})`;
+                targetEl.className = 'text-sm font-extrabold text-sky-400 truncate mt-0.5';
+            } else if (state.targetMode === 'ROLE') {
+                targetEl.innerText = `BIDANG: ${state.selectedRoleChannel.toUpperCase()}`;
+                targetEl.className = 'text-sm font-extrabold text-amber-400 truncate mt-0.5';
+            } else if (state.targetMode === 'PRIVATE') {
+                const person = activeMembers.find(m => m.id === state.selectedPersonId);
+                if (person) {
+                    targetEl.innerText = `PRIVAT -> ${person.name} (${person.role})`;
+                    targetEl.className = 'text-sm font-extrabold text-emerald-400 truncate mt-0.5';
+                } else {
+                    targetEl.innerText = 'PILIH PERSONEL DI BAWAH';
+                }
+            }
+        }
+
+        function renderRoster() {
+            const listEl = document.getElementById('rosterList');
+            document.getElementById('onlineCount').innerText = activeMembers.length;
+            listEl.innerHTML = '';
+
+            if (state.targetMode === 'ROLE') {
+                // Group by unique roles
+                const roles = [...new Set(activeMembers.map(m => m.role))];
+                roles.forEach(role => {
+                    const count = activeMembers.filter(m => m.role === role).length;
+                    const isSelected = state.selectedRoleChannel === role;
+                    const div = document.createElement('div');
+                    div.onclick = () => selectRoleChannel(role);
+                    div.className = `p-2.5 rounded-xl border cursor-pointer flex items-center justify-between transition ${
+                        isSelected ? 'bg-amber-500/15 border-amber-500 text-white' : 'bg-slate-900 border-slate-800 hover:border-slate-600 text-slate-300'
+                    }`;
+                    div.innerHTML = `
+                        <div>
+                            <div class="text-xs font-bold">${role}</div>
+                            <div class="text-[10px] text-slate-400">${count} personel di saluran ini</div>
+                        </div>
+                        <span class="text-[10px] font-mono-tech px-2 py-0.5 rounded ${isSelected ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-400'}">
+                            ${isSelected ? 'AKTIF' : 'PILIH'}
+                        </span>
+                    `;
+                    listEl.appendChild(div);
+                });
+                return;
+            }
+
+            // Render individual members
+            activeMembers.forEach(member => {
+                const isSelected = state.targetMode === 'PRIVATE' && state.selectedPersonId === member.id;
+                const isHighlighted = state.targetMode === 'ALL' || isSelected;
+
+                const div = document.createElement('div');
+                if (!member.isMe) {
+                    div.onclick = () => selectPerson(member.id);
+                }
+                div.className = `p-2 rounded-xl border flex items-center justify-between transition ${
+                    member.isMe ? 'bg-slate-900/50 border-slate-800/80 opacity-75' :
+                    isSelected ? 'bg-emerald-500/15 border-emerald-500 cursor-pointer' :
+                    'bg-slate-900 border-slate-800 hover:border-slate-600 cursor-pointer'
+                }`;
+
+                div.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-2 h-2 rounded-full ${isHighlighted ? 'bg-emerald-400 shadow-[0_0_6px_#34d399]' : 'bg-slate-600'} shrink-0"></div>
+                        <div class="truncate">
+                            <div class="text-xs font-bold text-slate-100 truncate">${member.name}</div>
+                            <div class="text-[11px] font-semibold text-amber-400/90 truncate">${member.role}</div>
+                        </div>
+                    </div>
+                    ${!member.isMe ? `
+                        <span class="text-[10px] font-mono-tech px-2 py-0.5 rounded shrink-0 ${
+                            isSelected ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-400'
+                        }">
+                            ${isSelected ? 'TERKUNCI' : 'PANGGIL'}
+                        </span>
+                    ` : '<span class="text-[10px] font-mono-tech text-slate-500">ANDA</span>'}
+                `;
+                listEl.appendChild(div);
+            });
+        }
+
+        // --- AUDIO & PUSH-TO-TALK ENGINE ---
+        async function initAudioEngine() {
+            try {
+                state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                state.micStream = stream;
+                const source = state.audioCtx.createMediaStreamSource(stream);
+                state.analyser = state.audioCtx.createAnalyser();
+                state.analyser.fftSize = 64;
+                source.connect(state.analyser);
+                document.getElementById('micStatusBadge').innerText = 'MIC: AKTIF';
+                document.getElementById('micStatusBadge').className = 'px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700';
+            } catch (err) {
+                document.getElementById('micStatusBadge').innerText = 'MIC: SIMULASI';
+            }
+        }
+
+        function playBeep(freq, duration, type = 'sine') {
+            if (!state.audioCtx) {
+                state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+
+            const osc = state.audioCtx.createOscillator();
+            const gain = state.audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, state.audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.12, state.audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, state.audioCtx.currentTime + duration);
+
+            osc.connect(gain);
+            gain.connect(state.audioCtx.destination);
+            osc.start();
+            osc.stop(state.audioCtx.currentTime + duration);
+        }
+
+        function playRogerBeep() {
+            playBeep(1050, 0.07, 'sine');
+            setTimeout(() => playBeep(1320, 0.09, 'sine'), 80);
+        }
+
+        function startTransmit(e) {
+            if (e) e.preventDefault();
+            if (state.isTransmitting || state.isReceiving) return;
+
+            state.isTransmitting = true;
+            playBeep(680, 0.06, 'triangle'); // PTT Squelch open
+
+            const pttBtn = document.getElementById('pttButton');
+            const led = document.getElementById('statusLed');
+            const txState = document.getElementById('txRxState');
+            const lcd = document.getElementById('lcdScreen');
+
+            pttBtn.classList.add('ptt-active');
+            led.className = 'w-3 h-3 rounded-full bg-red-500 shadow-[0_0_12px_#ef4444] animate-ping';
+            txState.innerText = 'TX • MENGIRIM SUARA';
+            txState.className = 'px-2 py-0.5 rounded bg-red-600 text-white font-bold animate-pulse';
+            lcd.classList.add('border-red-500');
+
+            animateBars('tx');
+        }
+
+        function stopTransmit(e) {
+            if (e) e.preventDefault();
+            if (!state.isTransmitting) return;
+
+            state.isTransmitting = false;
+            playRogerBeep(); // Classic Walkie-Talkie Roger Beep
+
+            const pttBtn = document.getElementById('pttButton');
+            const led = document.getElementById('statusLed');
+            const txState = document.getElementById('txRxState');
+            const lcd = document.getElementById('lcdScreen');
+
+            pttBtn.classList.remove('ptt-active');
+            led.className = 'w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]';
+            txState.innerText = 'STANDBY';
+            txState.className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold';
+            lcd.classList.remove('border-red-500');
+
+            resetBars();
+        }
+
+        function simulateIncomingCall() {
+            if (state.isTransmitting || state.isReceiving) return;
+            const others = activeMembers.filter(m => !m.isMe);
+            if (others.length === 0) return;
+
+            const caller = others[Math.floor(Math.random() * others.length)];
+            state.isReceiving = true;
+            playBeep(760, 0.07, 'sine');
+
+            const led = document.getElementById('statusLed');
+            const txState = document.getElementById('txRxState');
+            const lcd = document.getElementById('lcdScreen');
+            const targetEl = document.getElementById('targetDisplay');
+            const prevTargetText = targetEl.innerText;
+            const prevTargetClass = targetEl.className;
+
+            led.className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399] animate-ping';
+            txState.innerText = 'RX • SUARA MASUK';
+            txState.className = 'px-2 py-0.5 rounded bg-emerald-600 text-white font-bold';
+            lcd.classList.add('rx-active');
+            targetEl.innerText = `DARI: ${caller.name} [${caller.role}]`;
+            targetEl.className = 'text-sm font-extrabold text-emerald-400 truncate mt-0.5';
+
+            animateBars('rx');
+
+            setTimeout(() => {
+                state.isReceiving = false;
+                playRogerBeep();
+                led.className = 'w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]';
+                txState.innerText = 'STANDBY';
+                txState.className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold';
+                lcd.classList.remove('rx-active');
+                targetEl.innerText = prevTargetText;
+                targetEl.className = prevTargetClass;
+                resetBars();
+            }, 3000);
+        }
+
+        function animateBars(mode) {
+            const bars = document.querySelectorAll('#visualizer .bar-anim');
+            const colorClass = mode === 'tx' ? 'bg-red-500' : 'bg-emerald-400';
+            let dataArray = state.analyser ? new Uint8Array(state.analyser.frequencyBinCount) : null;
+
+            function frame() {
+                if (!state.isTransmitting && !state.isReceiving) return;
+                if (state.analyser && mode === 'tx') {
+                    state.analyser.getByteFrequencyData(dataArray);
+                }
+
+                bars.forEach((bar, idx) => {
+                    let height = 6;
+                    if (dataArray && mode === 'tx' && dataArray[idx] > 10) {
+                        height = Math.max(6, Math.min(32, (dataArray[idx] / 255) * 34));
+                    } else {
+                        height = Math.floor(6 + Math.random() * 24);
+                    }
+                    bar.style.height = `${height}px`;
+                    bar.className = `bar-anim w-1.5 rounded-full ${colorClass}`;
+                });
+
+                state.animFrame = requestAnimationFrame(frame);
+            }
+            frame();
+        }
+
+        function resetBars() {
+            cancelAnimationFrame(state.animFrame);
+            const bars = document.querySelectorAll('#visualizer .bar-anim');
+            bars.forEach(bar => {
+                bar.style.height = '6px';
+                bar.className = 'bar-anim w-1.5 bg-slate-700 rounded-full';
+            });
+        }
+
+        // Keyboard Spacebar PTT Support
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !document.getElementById('radioView').classList.contains('hidden')) {
+                if (document.activeElement.tagName !== 'INPUT') {
+                    e.preventDefault();
+                    startTransmit();
+                }
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space' && state.isTransmitting) {
+                e.preventDefault();
+                stopTransmit();
+            }
+        });
+    </script>
+</body>
+</html>
