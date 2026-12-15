@@ -65,7 +65,7 @@
                 <div id="setupAlert" class="hidden mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 text-[11px] text-amber-200 space-y-1.5">
                     <div class="font-bold text-amber-400">⚙️ Konfigurasi URL Firebase Diperlukan</div>
                     <p>Tempel URL Realtime Database Firebase Anda di bawah ini (atau langsung di dalam kode HTML) agar terhubung antar-HP:</p>
-                    <input type="text" id="runtimeFirebaseUrl" placeholder="https://dilinkan-default-rtdb.asia-southeast1.firebasedatabase.app/"
+                    <input type="text" id="runtimeFirebaseUrl" placeholder="https://nama-project.firebaseio.com"
                         class="w-full bg-slate-950 border border-amber-500/50 rounded-lg px-2.5 py-1.5 text-xs font-mono-tech text-white outline-none">
                 </div>
 
@@ -224,7 +224,7 @@
         // TEMPEL URL FIREBASE REALTIME DATABASE ANDA DI BAWAH INI:
         // Contoh: "https://dilinkan-ht-default-rtdb.asia-southeast1.firebasedatabase.app"
         // =========================================================================
-        const DEFAULT_FIREBASE_URL = "TEMPEL_URL_FIREBASE_ANDA_DI_SINI";
+        const DEFAULT_FIREBASE_URL = "https://dilinkan-default-rtdb.asia-southeast1.firebasedatabase.app";
 
         let db = null;
         let myId = 'user_' + Math.random().toString(36).substring(2, 10);
